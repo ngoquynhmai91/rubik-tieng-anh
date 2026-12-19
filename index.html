@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nói chuyện với khỉ Rubik</title>
+<meta name="claude:search" content="A speaking-practice game for a grade 5 English learner. A cartoon monkey called Rubik talks out loud and the child answers by voice or typing, with hints in Vietnamese when stuck. Sessions of about 30 minutes: warm-up, missions about games, a Rubik's cube and future jobs, repeat practice and free chat, with stars as rewards. Similar to a talking language buddy or a voice chat tutor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd84d,#2a1a0e);--panel:light-dark(#fff8dc,#3c2716);--ink:light-dark(#2b1a0b,#fff1d6);--soft:light-dark(#6b4a22,#e8c99a);--fur:#8a5a2b;--face:#f3d2a2;--acc:light-dark(#1d6fd6,#6fb0ff);--red:#e2412f;--ok:light-dark(#18864b,#5fd394)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Baloo 2",system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:16px;min-height:48px;padding:8px 16px;background:var(--panel);font-weight:700;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.18)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.45}
+main{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding:12px 14px 18px;gap:10px}
+h1{font-size:40px;line-height:1.05;margin:4px 0 0;font-weight:800}
+.top{display:flex;align-items:center;gap:10px}
+.phases{flex:1;display:grid;grid-template-columns:1fr 3fr 1fr 1fr;gap:4px}
+.phases i{height:10px;border-radius:6px;background:rgba(0,0,0,.15)}
+.phases i.on{background:var(--acc)}.phases i.done{background:var(--ok)}
+.stars{font-weight:800;white-space:nowrap}
+.stars svg{width:22px;height:22px;vertical-align:-4px}
+.phase-name{font-size:14px;color:var(--soft);margin-top:-4px}
+.stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:240px}
+#monkey{width:min(62vw,270px);height:auto;transform-origin:50% 90%}
+#monkey.jump{animation:jump .7s ease}
+#monkey.think #arm2{animation:scratch .5s ease-in-out infinite alternate}
+#monkey.think #head{transform:rotate(-6deg);transform-origin:120px 110px;transition:.3s}
+#monkey.drop #cube{animation:drop .9s ease}
+#mouth-o{display:none}#monkey.talk #mouth-o{display:block;animation:talk .22s infinite alternate}#monkey.talk #mouth-s{display:none}
+@keyframes jump{0%,100%{transform:translateY(0)}40%{transform:translateY(-40px) scale(1.03)}70%{transform:translateY(0) scaleY(.94)}}
+@keyframes scratch{from{transform:rotate(0)}to{transform:rotate(-14deg)}}
+@keyframes talk{from{transform:scaleY(.4)}to{transform:scaleY(1)}}
+@keyframes drop{0%{transform:translate(0,0)}50%{transform:translate(10px,60px) rotate(40deg)}100%{transform:translate(0,0)}}
+#arm2{transform-origin:178px 150px}#mouth-o{transform-origin:120px 140px;transform-box:fill-box}
+.bubble{background:var(--panel);border-radius:20px;padding:12px 16px;width:100%;position:relative;min-height:64px}
+.bubble:before{content:"";position:absolute;top:-12px;left:50%;margin-left:-12px;border:12px solid transparent;border-top:0;border-bottom-color:var(--panel)}
+.say{font-size:20px;font-weight:700}
+.say.hidden{filter:blur(7px);user-select:none}
+.note{font-size:15px;color:var(--soft);margin-top:4px}
+.hint{margin-top:8px;padding:8px 12px;border-radius:12px;background:light-dark(#ffe7a3,#5a3b1d);font-size:16px}
+.hint:empty{display:none}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row button{flex:1 1 0}
+.answer{display:flex;gap:8px;align-items:stretch}
+#txt{flex:1;font-size:18px;padding:10px 14px;border-radius:16px;border:3px solid light-dark(#c79a3d,#7a5730);background:var(--panel);min-height:56px}
+#mic{width:88px;height:88px;border-radius:50%;background:var(--red);color:#fff;flex:none;display:grid;place-items:center;padding:0}
+#mic svg{width:38px;height:38px}
+#mic.on{animation:pulse 1s infinite}
+body.call #mic{width:110px;height:110px}
+.steps{background:light-dark(#fff1b8,#4a3118);border:3px dashed light-dark(#c79a3d,#a07a45);border-radius:16px;padding:10px 14px;font-size:16px}
+.steps ol{margin:4px 0 0;padding-left:22px}
+.saved{color:var(--ok);font-weight:700}
+#hang{background:#5a1a12;color:#fff}
+#monkey.listen #head{transform:rotate(5deg);transform-origin:120px 110px;transition:.3s}
+@keyframes pulse{50%{box-shadow:0 0 0 12px rgba(226,65,47,.25)}}
+.go{background:var(--acc);color:#fff}
+.heard{font-size:15px;color:var(--soft);min-height:22px}
+.screen{display:flex;flex-direction:column;gap:12px;flex:1}
+.card{background:var(--panel);border-radius:20px;padding:14px 16px}
+.big{font-size:22px;min-height:64px}
+ul{margin:6px 0 0;padding-left:20px}
+.hide{display:none!important}
+.tiny{font-size:14px;color:var(--soft)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <!-- start screen -->
+  <section id="home" class="screen">
+    <h1>Nói chuyện với Rubik</h1>
+    <div class="stage">
+      <svg id="monkey" viewBox="0 0 240 260" aria-label="Chú khỉ Rubik cầm khối rubik">
+        <g id="body">
+          <path d="M196 200c30-6 34 34 10 40" fill="none" stroke="#6b421d" stroke-width="10" stroke-linecap="round"/>
+          <ellipse cx="120" cy="200" rx="58" ry="52" fill="var(--fur)"/>
+          <ellipse cx="120" cy="210" rx="36" ry="34" fill="var(--face)"/>
+          <ellipse cx="88" cy="248" rx="22" ry="11" fill="#6b421d"/><ellipse cx="152" cy="248" rx="22" ry="11" fill="#6b421d"/>
+        </g>
+        <g id="arm1"><path d="M70 180c-22 10-26 34-10 44" fill="none" stroke="var(--fur)" stroke-width="16" stroke-linecap="round"/></g>
+        <g id="cube" transform="translate(46 196)">
+          <rect width="36" height="36" rx="4" fill="#222"/>
+          <rect x="3" y="3" width="9" height="9" fill="#e2412f"/><rect x="13.5" y="3" width="9" height="9" fill="#fff"/><rect x="24" y="3" width="9" height="9" fill="#1d6fd6"/>
+          <rect x="3" y="13.5" width="9" height="9" fill="#ffd400"/><rect x="13.5" y="13.5" width="9" height="9" fill="#18a558"/><rect x="24" y="13.5" width="9" height="9" fill="#ff8a00"/>
+          <rect x="3" y="24" width="9" height="9" fill="#1d6fd6"/><rect x="13.5" y="24" width="9" height="9" fill="#e2412f"/><rect x="24" y="24" width="9" height="9" fill="#ffd400"/>
+        </g>
+        <g id="head">
+          <circle cx="50" cy="92" r="26" fill="var(--fur)"/><circle cx="50" cy="92" r="15" fill="var(--face)"/>
+          <circle cx="190" cy="92" r="26" fill="var(--fur)"/><circle cx="190" cy="92" r="15" fill="var(--face)"/>
+          <circle cx="120" cy="96" r="70" fill="var(--fur)"/>
+          <path d="M112 28c4-14 18-14 16 0" fill="none" stroke="var(--fur)" stroke-width="8" stroke-linecap="round"/>
+          <path d="M70 100c0-30 22-40 50-26 28-14 50-4 50 26 0 34-22 52-50 52s-50-18-50-52z" fill="var(--face)"/>
+          <ellipse cx="98" cy="96" rx="11" ry="13" fill="#fff"/><ellipse cx="142" cy="96" rx="11" ry="13" fill="#fff"/>
+          <circle cx="101" cy="99" r="6" fill="#1c120a"/><circle cx="139" cy="99" r="6" fill="#1c120a"/>
+          <circle cx="103" cy="96" r="2" fill="#fff"/><circle cx="141" cy="96" r="2" fill="#fff"/>
+          <ellipse cx="114" cy="118" rx="3" ry="2.2" fill="#5a3a1a"/><ellipse cx="126" cy="118" rx="3" ry="2.2" fill="#5a3a1a"/>
+          <path id="mouth-s" d="M104 132q16 14 32 0" fill="none" stroke="#5a3a1a" stroke-width="4" stroke-linecap="round"/>
+          <ellipse id="mouth-o" cx="120" cy="136" rx="13" ry="9" fill="#7a2d1b"/>
+          <circle cx="86" cy="122" r="7" fill="#f2a08a" opacity=".55"/><circle cx="154" cy="122" r="7" fill="#f2a08a" opacity=".55"/>
+        </g>
+        <g id="arm2"><path d="M172 176c22-14 30-44 22-74" fill="none" stroke="var(--fur)" stroke-width="16" stroke-linecap="round"/><circle cx="192" cy="98" r="11" fill="var(--face)"/></g>
+      </svg>
+    </div>
+    <div class="card" id="welcome">Chào con! Rubik là chú khỉ từ một hòn đảo rất xa, mới đến Việt Nam. Rubik chỉ hiểu tiếng Anh, nên con hãy <b>nghe thật kỹ</b> và <b>nói</b> với Rubik nhé.</div>
+    <button class="go big" id="start">Gọi Rubik (khoảng 30 phút)</button>
+    <div class="card tiny" id="howto"></div>
+    <div class="tiny" id="saved"></div>
+    <details class="card hide" id="lastBox"><summary><b>Xem câu trả lời của buổi gần nhất</b></summary><div id="lastList"></div></details>
+  </section>
+
+  <!-- lesson screen -->
+  <section id="lesson" class="screen hide">
+    <div class="top">
+      <div class="phases" id="phases"><i></i><i></i><i></i><i></i></div>
+      <div class="stars"><svg viewBox="0 0 24 24"><path d="M12 2l3 7 7 .6-5.3 4.6 1.7 7.2L12 17.6 5.6 21.4l1.7-7.2L2 9.6 9 9z" fill="#ffb400" stroke="#8a5a00"/></svg> <span id="starN">0</span></div>
+    </div>
+    <div class="phase-name" id="phaseName"></div>
+    <div class="stage" id="stage2"></div>
+    <div class="bubble">
+      <div class="say hidden" id="say">...</div>
+      <div class="note" id="sayNote">Nghe Rubik nói nhé. Chữ được che để con luyện nghe.</div>
+      <div class="hint" id="hint"></div>
+    </div>
+    <div class="row">
+      <button id="again">Nghe lại</button>
+      <button id="slow">Nghe chậm</button>
+      <button id="show">Xem chữ</button>
+      <button id="help">Gợi ý</button>
+    </div>
+    <div class="heard" id="heard"></div>
+    <div class="tiny" id="mode"></div>
+    <div class="answer" id="ansRow">
+      <button id="mic" aria-label="Bấm để nói"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      <input id="txt" autocomplete="off" autocapitalize="sentences" placeholder="Nói hoặc gõ câu trả lời..." enterkeyhint="send" lang="en">
+    </div>
+    <button class="go" id="send">Trả lời Rubik</button>
+    <div class="steps hide" id="kbSteps"><b>Cách nói với Rubik trên iPhone/iPad:</b><ol><li>Chạm vào ô trắng (hoặc nút đỏ) để mở bàn phím.</li><li>Đổi sang bàn phím tiếng Anh (nút quả địa cầu).</li><li>Bấm hình micro ở góc bàn phím rồi nói.</li><li>Nói xong thì dừng lại, khoảng 3 giây sau Rubik tự nghe.</li></ol></div>
+    <div class="tiny" id="micNote"></div>
+    <button id="hang">Kết thúc cuộc gọi</button>
+  </section>
+
+  <!-- end screen -->
+  <section id="end" class="screen hide">
+    <h1>Hết buổi rồi!</h1>
+    <div class="stage" id="stage3"></div>
+    <div class="card" id="report"></div>
+    <button class="go big" id="home2">Về trang đầu</button>
+  </section>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const monkey=$('monkey');
+const STORE='rubik-demo-v1';
+let prof={};try{prof=JSON.parse(localStorage.getItem(STORE)||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem(STORE,JSON.stringify(prof))}catch(e){}};
+let db=null,dbBusy=false,dbNext=null;
+try{window.claude?.use?.('db').then(d=>{if(d){db=d;loadLast()}}).catch(()=>{})}catch(e){}
+function dbSave(id,data){ /* one write at a time per document; keep only the newest pending copy */
+  if(!db)return Promise.resolve(false);
+  if(dbBusy){dbNext=[id,data];return Promise.resolve(true)}
+  dbBusy=true;
+  return db.doc('sessions/'+id).set(data).then(()=>true,()=>false).then(ok=>{dbBusy=false;if(dbNext){const [i,x]=dbNext;dbNext=null;dbSave(i,x)}return ok});
+}
+function loadLast(){
+  if(!db)return;
+  const t=setTimeout(()=>{},10000);
+  db.collection('sessions').orderBy('t','desc').limit(1).get().then(q=>{clearTimeout(t);const x=q.docs[0];if(x&&x.exists){const v=x.data();if(v&&Array.isArray(v.ans)&&(!prof.last||!prof.last.t||v.t>=prof.last.t)){prof.last={d:v.d,t:v.t,ans:v.ans.slice(),done:!!v.done};if(S===null||!S)homeInfo()}}}).catch(()=>clearTimeout(t));
+}
+
+/* ---------- words ---------- */
+const COLORS=['red','blue','green','yellow','pink','purple','orange','white','black','brown','grey','gray'];
+const YES=['yes','yeah','yep','sure','of course','i can','i do'];
+const NO=['no','not','don\'t','cannot','can\'t','nope'];
+const YN=[...YES,...NO];
+
+/* ---------- content (Global Success 5 topics) ----------
+ turn: say, simple, vi (Vietnamese hint), sample, keys (array of groups; each group needs one word), any (accept any n words), reply(answer, hit) */
+const recast=a=>' '+a.replace(/[.!?]+$/,'')+' ';
+const you=a=>recast(a.toLowerCase()).replace(/ i'm /g,' you\'re ').replace(/ i am /g,' you are ').replace(/ i'd /g,' you\'d ').replace(/ i /g,' you ').replace(/ my /g,' your ').replace(/ me /g,' you ').trim();
+
+const WARM={name:'Làm quen (bài 1: All about me)',turns:[
+ {say:'Hi! I am Rubik, a monkey from far, far away. I am learning about Vietnam. What is your name?',simple:'What is your name?',vi:'Rubik hỏi tên con. Nói: "My name is ..."',sample:'My name is Nam.',any:1,
+  reply:a=>{const m=a.match(/(?:name is|i'm|i am|call me)\s+([a-zà-ỹ]+)/i);const w=m?m[1]:a.trim().split(/\s+/).pop().replace(/[^\p{L}]/gu,'');if(w){prof.name=w[0].toUpperCase()+w.slice(1);save()}return 'Nice to meet you, '+(prof.name||'my friend')+'!'},
+  skipIf:()=>!!prof.name},
+ {say:()=>'Hello again, '+prof.name+'! I missed you. How are you today?',simple:'How are you?',vi:'Rubik hỏi hôm nay con thế nào. Nói: "I\'m fine, thank you." hoặc "I\'m happy."',sample:'I\'m fine, thank you.',any:1,reply:()=>'Great! I am happy too, because I have a banana.',onlyIf:()=>!!prof.name},
+ {say:'How old are you?',simple:'Your age. How old are you?',vi:'Rubik hỏi con mấy tuổi. Nói: "I\'m ten years old."',sample:'I\'m ten years old.',keys:[['nine','ten','eleven','twelve','9','10','11','12','years']],reply:()=>'Wow! I am five. Five monkey years!'},
+ {say:'Where do you live?',simple:'Your home. Where is it?',vi:'Rubik hỏi con sống ở đâu. Nói: "I live in ..." (tên thành phố, tỉnh).',sample:'I live in Hanoi.',keys:[['live','in','city','street','hanoi','ha noi','village','flat','house','vietnam','ho chi minh','saigon']],reply:()=>'Cool! I want to visit your city one day.'},
+ {say:'What is your favourite colour?',simple:'Colour. Red? Blue? What colour do you like?',vi:'Rubik hỏi màu con thích nhất. Nói: "My favourite colour is blue."',sample:'My favourite colour is blue.',keys:[COLORS],reply:(a,h)=>['red','blue','green','yellow','orange','white'].includes(h)?h[0].toUpperCase()+h.slice(1)+'? My cube has '+h+' too!':'Nice colour! My cube has six colours, but not that one.'},
+ {say:'I love bananas! What is your favourite food?',simple:'Food. What food do you like?',vi:'Rubik hỏi món ăn con thích nhất. Nói: "My favourite food is ..."',sample:'My favourite food is pizza.',any:1,reply:()=>'Yum! I want to try it. Bananas and that, together!'}
+]};
+
+const MISSIONS=[
+ {id:'roblox',name:'Nhiệm vụ: kể cho Rubik về Roblox (bài 4: free-time activities)',turns:[
+  {say:'What do you do in your free time?',simple:'After school, what do you do? Do you play games?',vi:'Rubik hỏi lúc rảnh con làm gì. Nói: "I play Roblox in my free time."',sample:'I play Roblox in my free time.',keys:[['play','read','watch','ride','draw','swim','listen','cook','roblox','game','cube','football','badminton','chess','sing','dance','go','do']],reply:a=>'Oh, '+you(a)+'. That sounds fun!'},
+  {say:'I heard about a game called Roblox. Kids build worlds in it. Do you play Roblox?',simple:'Roblox. Do you play it? Yes or no?',vi:'Rubik hỏi con có chơi Roblox không. Nói: "Yes, I do." hoặc "No, I don\'t."',sample:'Yes, I do.',keys:[YN],reply:(a,h)=>NO.includes(h)?'That is okay! Then tell me about any game you like.':'Yay! You are a Roblox expert. Please teach me!'},
+  {say:'What is your favourite game in Roblox?',simple:'Which game do you like best?',vi:'Rubik hỏi trò nào trong Roblox con thích nhất. Nói: "My favourite game is ..."',sample:'My favourite game is Adopt Me.',any:1,reply:()=>'What a cool game! I want to play it too.'},
+  {say:'What do you do in that game?',simple:'In the game, you build? You run? What do you do?',vi:'Rubik hỏi con làm gì trong trò đó. Nói: "I build houses and I run with my friends."',sample:'I build houses and I run with my friends.',keys:[['build','run','jump','play','fly','drive','make','find','fight','ride','collect','swim','explore','buy','cook','hide','race','escape']],reply:a=>'Wow, '+you(a)+'. You are busy!'},
+  {say:'Who do you play with?',simple:'Friends? Brother? Who plays with you?',vi:'Rubik hỏi con chơi với ai. Nói: "I play with my brother." hoặc "I play with my friends."',sample:'I play with my friends.',keys:[['with','friend','friends','brother','sister','alone','myself','cousin','dad','mum','mom','classmates']],reply:()=>'Nice! Playing together is more fun.'},
+  {say:'Can you build a house for me in Roblox? What colour should it be?',simple:'A house for Rubik. What colour?',vi:'Rubik nhờ con xây nhà cho Rubik, hỏi nhà màu gì. Nói: "It should be yellow."',sample:'It should be yellow.',keys:[COLORS],reply:(a,h)=>'A '+h+' house for a monkey! Thank you so much!'}
+ ]},
+ {id:'cube',name:'Nhiệm vụ: dạy Rubik xoay khối rubik',turns:[
+  {say:'Look! This is my Rubik\'s cube. I love it, but I cannot solve it. Can you solve a Rubik\'s cube?',simple:'The cube. Can you do it? Yes or no?',vi:'Rubik hỏi con có giải được khối rubik không. Nói: "Yes, I can." hoặc "No, I can\'t."',sample:'Yes, I can.',keys:[YN],reply:(a,h)=>NO.includes(h)?'Me too! Let us learn together.':'Wow! You are so clever. Please be my teacher!'},
+  {say:'How many colours does a Rubik\'s cube have?',simple:'Count the colours. How many?',vi:'Rubik hỏi khối rubik có mấy màu. Nói: "It has six colours."',sample:'It has six colours.',keys:[['six','6']],reply:()=>'Six! White, yellow, red, orange, blue and green.'},
+  {say:'Help me, teacher! What do I do first?',simple:'Step one. What do I do first?',vi:'Rubik hỏi bước đầu tiên làm gì. Nói: "First, make a white cross."',sample:'First, make a white cross.',keys:[['first','white','cross','make','turn','start']],reply:()=>'Okay. First... I make a white cross. Like this!'},
+  {say:'I did it! Then what?',simple:'Next step. What do I do next?',vi:'Rubik hỏi bước tiếp theo. Dùng "then" hoặc "next". Nói: "Then, turn the top."',sample:'Then, turn the top.',keys:[['then','next','turn','top','bottom','left','right','corner','corners']],reply:()=>'Then... I turn it. Hmm, which way?'},
+  {say:'Turn left or turn right?',simple:'Left or right?',vi:'Rubik hỏi xoay sang trái hay phải. Nói: "Turn right." hoặc "Turn left."',sample:'Turn right.',keys:[['left','right']],reply:(a,h)=>'Turn '+h+'... like this? Oops! I dropped it!',drop:1},
+  {say:'Oh no, I forgot everything! Can you tell me again, step by step? Use first, then, and finally.',simple:'Say the steps again. First... then... finally...',vi:'Rubik quên hết rồi. Con nói lại các bước: "First, ... Then, ... Finally, ..."',sample:'First, make a white cross. Then, turn the top. Finally, finish the colours.',keys:[['first'],['then','next','finally']],reply:()=>'Thank you! First, then, finally. Now I remember!'},
+  {say:'Do you think I can solve it one day?',simple:'Me, Rubik. Can I do it one day?',vi:'Rubik hỏi một ngày nào đó Rubik có giải được không. Nói: "Yes, you can! Practise every day."',sample:'Yes, you can! Practise every day.',keys:[['yes','can','practise','practice','try','sure']],reply:()=>'Thank you, teacher! I will practise every day.'}
+ ]},
+ {id:'job',name:'Nhiệm vụ: nghề mơ ước (bài 5: My future job)',turns:[
+  {say:'When I grow up, I would like to be a banana farmer! What would you like to be in the future?',simple:'Your future job. Doctor? Teacher? What would you like to be?',vi:'Rubik hỏi sau này con muốn làm nghề gì. Nói: "I\'d like to be a ..." (doctor, teacher, engineer, pilot, game designer...)',sample:'I\'d like to be a game designer.',keys:[['be','like','want','doctor','teacher','engineer','pilot','designer','singer','farmer','police','firefighter','nurse','writer','artist','player','scientist','programmer','youtuber','driver','cook','chef','builder','architect','astronaut','vet']],reply:a=>'Wow! '+you(a)[0].toUpperCase()+you(a).slice(1)+'. That is a great job!'},
+  {say:'Why would you like to do that job?',simple:'Why? Say "because".',vi:'Rubik hỏi vì sao. Bắt đầu bằng "Because". Ví dụ: "Because I like making games."',sample:'Because I like making games.',keys:[['because','like','love','want','help','fun','interesting','money','cool']],reply:()=>'Good reason! I am sure you can do it.'},
+  {say:'Where would you like to work?',simple:'Work place. Office? School? Hospital? Where?',vi:'Rubik hỏi con muốn làm việc ở đâu. Nói: "I\'d like to work in a big company." (in a school, in a hospital...)',sample:'I\'d like to work in a big company.',keys:[['work','in','at','office','school','hospital','company','farm','home','city','studio','airport','space']],reply:()=>'Nice! Can I visit you there? I will bring bananas.'}
+ ]},
+ {id:'vn',name:'Nhiệm vụ: giới thiệu Việt Nam cho Rubik (bài 3: My foreign friends)',turns:[
+  {say:'I am a foreign friend in Vietnam. Guess! Where am I from? Am I from Australia?',simple:'Me, Rubik. Australia? Yes or no?',vi:'Rubik đố con Rubik đến từ đâu. Đoán đại một nước: "You are from Japan." hoặc "Yes, you are."',sample:'You are from Japan.',any:1,reply:()=>'Ha ha! No! I am from Monkey Island. It is a tiny island. Now I live in Vietnam.'},
+  {say:'I am hungry. Tell me one Vietnamese food I must try.',simple:'Vietnamese food. What should I eat?',vi:'Rubik đói, hỏi nên ăn món Việt nào. Nói: "You must try pho."',sample:'You must try pho.',any:1,reply:()=>'Mmm! I will try it today. With a banana on top!'},
+  {say:'Is the weather in Vietnam hot or cold now?',simple:'Weather now. Hot? Cold?',vi:'Rubik hỏi thời tiết bây giờ nóng hay lạnh. Nói: "It is cold now." hoặc "It is hot."',sample:'It is cold now.',keys:[['hot','cold','cool','warm','rainy','sunny','windy','nice']],reply:(a,h)=>h[0].toUpperCase()+h.slice(1)+'! On Monkey Island it is always hot.'},
+  {say:'What do people in Vietnam do at Tet?',simple:'Tet holiday. What do people do?',vi:'Rubik hỏi người Việt làm gì vào dịp Tết. Nói: "They visit their family and get lucky money."',sample:'They visit their family and get lucky money.',keys:[['visit','family','money','eat','cook','clean','decorate','fireworks','wear','buy','go','give','get','banh','flowers']],reply:()=>'Lucky money! I love Tet already.'}
+ ]}
+];
+
+const FREE={name:'Nói tự do',turns:[
+ {say:'Now, free talk! Tell me something fun you did this week.',simple:'This week. What fun thing did you do?',vi:'Kể một việc vui con làm tuần này. Ví dụ: "I played football with my friends."',sample:'I played football with my friends.',any:3,reply:()=>'That sounds like a great week!'},
+ {say:'What is your favourite animal? And why?',simple:'Animal you like. Dog? Cat? Why?',vi:'Con vật con thích nhất là gì, vì sao. Ví dụ: "I like dogs because they are friendly."',sample:'I like dogs because they are friendly.',any:2,reply:()=>'Good choice! But monkeys are the best, right?'},
+ {say:'Show off time! Say the longest English sentence you can!',simple:'Say a long sentence. Any sentence!',vi:'Khoe tài: nói một câu tiếng Anh dài nhất con có thể.',sample:'I like playing Roblox with my brother after school every day.',any:6,reply:a=>'Amazing! That was '+a.trim().split(/\s+/).length+' words!'},
+ {say:'What should we talk about next time?',simple:'Next time. What topic?',vi:'Lần sau con muốn nói chuyện với Rubik về chủ đề gì. Ví dụ: "Let\'s talk about football."',sample:'Let\'s talk about football.',any:1,reply:a=>{prof.nextTopic=a;save();return 'Okay! I will remember. See you next time!'}}
+]};
+
+/* ---------- speech out ---------- */
+let enVoice=null,viVoice=null,tts=null,ttsTried=false;
+function pickVoices(){const vs=speechSynthesis.getVoices();enVoice=vs.find(v=>/en-US/i.test(v.lang)&&/Samantha|Google US|Aria|Jenny|Ava/i.test(v.name))||vs.find(v=>/en-US/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))||null;viVoice=vs.find(v=>/^vi/i.test(v.lang))||null}
+const hasSS='speechSynthesis' in window;
+if(hasSS){pickVoices();speechSynthesis.onvoiceschanged=pickVoices}
+let speaking=0;
+function speak(text,{rate=.92,lang='en'}={}){
+  stopListen();speaking++;monkey2().classList.add('talk');
+  const done=()=>{if(--speaking<=0){speaking=0;monkey2().classList.remove('talk')}};
+  return new Promise(res=>{
+    const fin=()=>{done();res()};
+    if(lang==='vi'&&!viVoice){setTimeout(fin,600);return}
+    if(hasSS&&(lang==='vi'||enVoice||!tts)){
+      try{
+        speechSynthesis.cancel();
+        const u=new SpeechSynthesisUtterance(text);u.lang=lang==='vi'?'vi-VN':'en-US';u.rate=rate;
+        const v=lang==='vi'?viVoice:enVoice;if(v)u.voice=v;
+        let ended=false;const end=()=>{if(!ended){ended=true;clearTimeout(t);fin()}};
+        u.onend=end;u.onerror=end;
+        const t=setTimeout(end,1500+text.length*95/rate);
+        speechSynthesis.speak(u);return;
+      }catch(e){}
+    }
+    if(tts&&lang==='en'){tts.speak(text,{rate:Math.max(.7,rate),language:'en'}).then(fin,fin);return}
+    setTimeout(fin,800);
+  });
+}
+function monkey2(){return document.querySelector('.screen:not(.hide) #monkey')||monkey}
+
+/* ---------- speech in ---------- */
+/* Call mode: on a normal web page the browser's own speech recognition can listen by itself after Rubik speaks.
+   Inside claude.ai the frame blocks it, so the page falls back to the red button (Chrome) or the keyboard mic (iPhone). */
+let dict=null,rec=null,listening=false,callMode=false,aborting=false,heardTxt='';
+const NativeSR=window.SpeechRecognition||window.webkitSpeechRecognition;
+try{window.claude?.use?.('dictation').then(d=>{if(d){dict=d;setupDict();micUI()}}).catch(()=>{});window.claude?.use?.('tts').then(t=>{if(t)tts=t}).catch(()=>{})}catch(e){}
+let inFrame=true;try{inFrame=window.top!==window.self}catch(e){inFrame=true}
+let nativeOk=!!NativeSR&&!inFrame;
+function setupDict(){
+  dict.onPartial(({text})=>{$('heard').textContent='Rubik nghe: '+(base+' '+text).trim()});
+  dict.onFinal(({text})=>{base=(base+' '+text).trim();$('txt').value=base;$('heard').textContent='Rubik nghe: '+base});
+  dict.onState(({state})=>{if(state==='listening'){setListening(true)}else{const was=listening;setListening(false);if(was&&$('txt').value.trim())submit()}});
+}
+let base='';
+function setListening(on){
+  listening=on;$('mic').classList.toggle('on',on);$('mic').setAttribute('aria-label',on?'Bấm khi nói xong':'Bấm để nói');
+  if(on){$('heard').textContent=callMode?'Rubik đang nghe con nói...':'Rubik đang nghe... nói xong bấm nút đỏ lần nữa.'}
+  monkey2().classList.toggle('listen',on);
+}
+function startListen(manual){
+  if(!nativeOk||listening||rec||busy||!S?.cur)return;
+  if(!manual&&!callMode)return;
+  heardTxt='';$('txt').value='';aborting=false;
+  try{
+    const r=rec=new NativeSR();r.lang='en-US';r.interimResults=true;r.continuous=false;
+    r.onstart=()=>setListening(true);
+    r.onresult=ev=>{let s='';for(const x of ev.results)s+=x[0].transcript;heardTxt=s;$('txt').value=s;$('heard').textContent='Rubik nghe: '+s;clearIdle()};
+    r.onerror=ev=>{if(/not-allowed|service-not-allowed|audio-capture/.test(ev.error)){nativeOk=false;callMode=false;micUI();$('heard').textContent='Micro trong trang chưa bật được. Con chạm vào ô trả lời rồi bấm micro trên bàn phím nhé.'}};
+    r.onend=()=>{
+      if(rec===r)rec=null;setListening(false);
+      if(aborting){aborting=false;return}
+      if(heardTxt.trim()){submit();return}
+      if(callMode&&S?.cur&&!busy&&!speaking){setTimeout(()=>startListen(),250);if(!idle)armIdle()}
+    };
+    r.start();
+  }catch(e){rec=null;if(callMode){callMode=false;micUI()}}
+}
+function stopListen(){if(rec){aborting=true;try{rec.abort()}catch(e){}rec=null;setListening(false)}}
+function afterSpeak(){armIdle();startListen();if(!dict&&!nativeOk&&S?.cur&&!$('txt').value.trim())$('heard').textContent='Đến lượt con: chạm ô trắng, bấm micro trên bàn phím rồi nói tiếng Anh.'}
+function micClick(){
+  if(listening){if(dict)dict.stop().catch(()=>{});else if(rec)try{rec.stop()}catch(e){};return}
+  base='';$('txt').value='';
+  if(dict&&!nativeOk){dict.start().catch(e=>{setListening(false);if(e&&(e.code==='not_granted'||e==='not_granted'||String(e).includes('not_granted'))){dict=null;micUI()}});window.speechSynthesis?.cancel?.();return}
+  if(nativeOk){window.speechSynthesis?.cancel?.();startListen(true);return}
+  $('txt').focus();
+  $('heard').textContent='Bấm biểu tượng micro trên bàn phím rồi nói tiếng Anh. Nói xong Rubik sẽ tự nghe.';
+}
+function micUI(){
+  const canMic=!!dict||nativeOk;
+  $('micNote').textContent=callMode?'Đang gọi Rubik: Rubik nói xong sẽ tự nghe con. Con cứ nói tự nhiên, nói xong dừng lại một chút là Rubik trả lời.':canMic?'Bấm nút đỏ rồi nói tiếng Anh. Nói xong bấm lại nút đỏ.':'Trên trình duyệt này chưa bật được micro trong trang. Con chạm vào ô trả lời, bấm biểu tượng micro trên bàn phím (để bàn phím tiếng Anh), nói câu trả lời rồi bấm "Trả lời Rubik".';
+  $('mic').title=canMic?'Bấm để nói':'Bấm để mở bàn phím và nói bằng micro của bàn phím';
+  document.body.classList.toggle('call',callMode);
+  $('kbSteps').classList.toggle('hide',canMic);
+  $('mode').textContent='Chế độ: '+(callMode?'gọi điện (tự nghe)':dict&&!nativeOk||nativeOk?'bấm nút đỏ để nói':'micro trên bàn phím');
+}
+/* ask for the mic once, from the start tap, to know whether hands-free call mode works here */
+function probeMic(done){
+  if(!nativeOk)return done();
+  let fin=false;const end=ok=>{if(fin)return;fin=true;callMode=ok&&nativeOk;micUI();done()};
+  try{
+    const r=new NativeSR();r.lang='en-US';let ok=false;
+    r.onstart=()=>{ok=true;try{r.abort()}catch(e){}};
+    r.onerror=ev=>{if(/not-allowed|service-not-allowed|audio-capture/.test(ev.error))nativeOk=false};
+    r.onend=()=>end(ok);
+    r.start();setTimeout(()=>end(ok),20000);
+  }catch(e){nativeOk=false;end(false)}
+}
+
+/* ---------- lesson engine ---------- */
+let S=null;
+const PH=['Khởi động','Nhiệm vụ chính','Luyện lại câu khó','Nói tự do'];
+function norm(s){return ' '+s.toLowerCase().replace(/[’`]/g,"'").replace(/[^\p{L}\p{N}' ]+/gu,' ').replace(/\s+/g,' ').trim()+' '}
+function check(turn,ans){
+  const n=norm(ans);const words=n.trim()?n.trim().split(' '):[];
+  if(!words.length)return {ok:false};
+  if(turn.any)return {ok:words.length>=turn.any,hit:''};
+  let hit='';
+  for(const g of turn.keys){const f=g.find(k=>n.includes(' '+k+' '));if(!f)return{ok:false};if(!hit)hit=f}
+  return {ok:true,hit};
+}
+function overlap(sample,ans){const a=new Set(norm(ans).trim().split(' '));const s=norm(sample).trim().split(' ');return s.filter(w=>a.has(w)).length/s.length}
+const txt=t=>typeof t==='function'?t():t;
+
+function buildPlan(){
+  const order=(prof.sessions||0)%MISSIONS.length;
+  const ms=[...MISSIONS.slice(order),...MISSIONS.slice(0,order)];
+  return [
+    {ph:0,name:WARM.name,turns:WARM.turns.filter(t=>(!t.skipIf||!t.skipIf())&&(!t.onlyIf||t.onlyIf()))},
+    ...ms.map(m=>({ph:1,name:m.name,turns:m.turns,mission:m.id})),
+    {ph:2,name:'Luyện lại câu khó',turns:null},
+    {ph:3,name:FREE.name,turns:FREE.turns}
+  ];
+}
+function start(){
+  S={plan:buildPlan(),bi:0,ti:0,stars:0,hard:[],t0:Date.now(),missionHints:0,missionsDone:[],ans:[]};
+  S.id=String(Date.now());prof.last={d:new Date().toLocaleString('vi-VN'),t:Date.now(),ans:S.ans};save();
+  show('lesson');$('stage2').appendChild(monkey);
+  micUI();runBlock();
+}
+function show(id){for(const s of ['home','lesson','end'])$(s).classList.toggle('hide',s!==id)}
+function setPhase(p){[...$('phases').children].forEach((el,i)=>{el.className=i<p?'done':i===p?'on':''})}
+function runBlock(){
+  const b=S.plan[S.bi];
+  if(!b)return finish();
+  if(b.ph===1&&S.missionsDone.length>=2&&(Date.now()-S.t0)>19*60e3){S.bi=S.plan.findIndex(x=>x.ph===2);return runBlock()}
+  if(b.ph===2&&!b.turns){
+    const list=S.hard.slice(0,5);
+    b.turns=list.length?list.map(t=>({say:'Let us say it together. Listen: '+t.sample+' Now you!',simple:'Listen again: '+t.sample,vi:'Nói lại câu này: "'+t.sample+'"',sample:t.sample,repeat:1,reply:()=>'Perfect! Your English is getting better.'})):
+      [{say:'You did so well, nothing to fix! Let us practise one fun sentence. Listen: I think three thin monkeys like bananas. Now you!',simple:'Say: I think three thin monkeys like bananas.',vi:'Nói theo câu vui này, chú ý âm "th": "I think three thin monkeys like bananas."',sample:'I think three thin monkeys like bananas.',repeat:1,reply:()=>'Ha ha! Great "th" sound!'}];
+  }
+  setPhase(b.ph);$('phaseName').textContent=b.name;
+  S.ti=0;S.missionHints=0;runTurn();
+}
+let idle=null;
+function clearIdle(){clearTimeout(idle);idle=null}
+function armIdle(){clearIdle();if(S?.cur?.step>=3||document.activeElement===$('txt'))return;idle=setTimeout(()=>{idle=null;if(!heardTxt.trim()&&!$('txt').value.trim())nextHint()},callMode?12000:9000)}
+function runTurn(){
+  const b=S.plan[S.bi];const t=b.turns[S.ti];
+  if(!t){
+    if(b.ph===1){const st=Math.max(1,3-Math.floor(S.missionHints/3));S.stars+=st;S.missionsDone.push(b.mission);$('starN').textContent=S.stars;jump();
+      S.bi++;speak('Mission complete! You get '+st+(st>1?' stars!':' star!')).then(runBlock);return}
+    if(b.ph!==1){S.stars+=1;$('starN').textContent=S.stars}
+    S.bi++;return runBlock();
+  }
+  S.cur={t,step:0,shown:false};lastWords=0;clearTimeout(autoT);
+  $('hint').textContent='';$('heard').textContent='';$('txt').value='';
+  const line=txt(t.say);$('say').textContent=line;$('say').classList.add('hidden');$('sayNote').textContent='Nghe Rubik nói nhé. Chữ được che để con luyện nghe.';
+  speak(line).then(afterSpeak);
+}
+function nextHint(){
+  const c=S.cur;if(!c)return;c.step=Math.min(3,c.step+1);S.missionHints++;clearIdle();think();
+  const t=c.t;
+  if(c.step===1){$('hint').textContent='Rubik hỏi lại dễ hơn: "'+t.simple+'"';speak('Let me ask again. '+t.simple).then(afterSpeak)}
+  else if(c.step===2){$('hint').textContent='Gợi ý: '+t.vi;speak(t.vi.replace(/"[^"]*"/g,'').replace(/\(.*?\)/g,''),{lang:'vi',rate:1}).then(afterSpeak)}
+  else{$('hint').textContent='Con nghe rồi nói theo: "'+t.sample+'"';speak('You can say: '+t.sample,{rate:.8}).then(afterSpeak)}
+}
+function think(){const m=monkey2();m.classList.add('think');setTimeout(()=>m.classList.remove('think'),1500)}
+function jump(){const m=monkey2();m.classList.remove('jump');void m.offsetWidth;m.classList.add('jump')}
+let busy=false;
+function submit(){
+  const ans=$('txt').value.trim();if(!ans||!S||!S.cur||busy)return;
+  clearIdle();clearTimeout(autoT);const c=S.cur,t=c.t;
+  const logIt=ok=>{S.ans.push({q:txt(t.say),a:ans,ok,h:c.step});prof.last.ans=S.ans;save();syncDb().then(r=>{if(r){const e=$('heard');if(!/Đã lưu/.test(e.textContent))e.textContent+='  (đã lưu)'}})};
+  if(document.activeElement===$('txt'))$('txt').blur();
+  let r=t.repeat?{ok:overlap(t.sample,ans)>=.6}:check(t,ans);
+  if(!r.ok&&c.step>=3&&overlap(t.sample,ans)>=.5)r={ok:true,hit:(t.keys&&t.keys[0].find(k=>norm(ans).includes(' '+k+' ')))||''};
+  if(!r.ok&&/[ăâđêôơưàáảãạèéẻẽẹìíỉĩịòóỏõọùúủũụỳýỷỹỵ]/i.test(ans)){$('heard').textContent='Con vừa nói tiếng Việt. Rubik chỉ hiểu tiếng Anh, con nói lại bằng tiếng Anh nhé!';speak('Sorry, I only understand English!').then(afterSpeak);return}
+  if(!r.ok){
+    $('heard').textContent='Rubik nghe: "'+ans+'"';
+    if(c.step<3){speak(['Hmm, I don\'t understand.','Sorry? Can you say it again?','Oh, I am a confused monkey!'][c.step]).then(nextHint)}
+    else if((c.fails=(c.fails||0)+1)>=3){logIt(false);$('txt').value='';lastWords=0;busy=true;S.hard.push(t);speak('Good try! We will practise it again later. Let us go on.').then(()=>{busy=false;S.ti++;runTurn()});return}
+    else speak('Almost! Listen and say: '+t.sample,{rate:.8}).then(afterSpeak);
+    logIt(false);$('txt').value='';lastWords=0;return;
+  }
+  logIt(true);busy=true;$('heard').textContent='Rubik nghe: "'+ans+'"';
+  if(c.step>=2||c.shown)S.hard.push(t);
+  if(t.drop){const m=monkey2();m.classList.add('drop');setTimeout(()=>m.classList.remove('drop'),900)}else jump();
+  const praise=c.step===0?['Great!','Good job!','Yes!','Excellent!'][Math.floor(Math.random()*4)]:'Well done!';
+  let rep='';try{rep=t.reply?t.reply(ans,r.hit||''):''}catch(e){rep=''}
+  const line=praise+' '+rep;$('say').textContent=line;
+  speak(line).then(()=>{busy=false;S.ti++;runTurn()});
+}
+function finish(){
+  clearIdle();stopListen();S.cur=null;
+  const mins=Math.round((Date.now()-S.t0)/60e3);
+  prof.sessions=(prof.sessions||0)+1;prof.stars=(prof.stars||0)+S.stars;
+  prof.log=(prof.log||[]).concat([{d:new Date().toLocaleDateString('vi-VN'),m:mins,s:S.stars,hard:S.hard.map(t=>t.sample)}]).slice(-20);prof.last.done=true;save();syncDb(true);
+  show('end');$('stage3').appendChild(monkey);jump();
+  const r=$('report');r.textContent='';
+  const add=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;r.appendChild(e);return e};
+  add('div',(prof.name?prof.name+' ':'Con ')+'được '+S.stars+' ngôi sao hôm nay, sau khoảng '+mins+' phút. Tổng cộng '+prof.stars+' sao qua '+prof.sessions+' buổi.');
+  if(S.hard.length){add('div','Câu cần luyện thêm (con đã cần gợi ý):').style.marginTop='8px';const ul=add('ul','');S.hard.forEach(t=>{const li=document.createElement('li');li.textContent=t.sample;ul.appendChild(li)})}
+  else add('div','Hôm nay con trả lời được hết mà không cần gợi ý tiếng Việt.').style.marginTop='8px';
+  if(prof.nextTopic)add('div','Lần sau con muốn nói về: '+prof.nextTopic).style.marginTop='8px';
+  answersInto(r);
+  speak('Bye bye! See you tomorrow!');
+}
+function answersInto(box,a=S?.ans||[]){
+  if(!a.length)return;
+  const h=document.createElement('div');h.style.marginTop='10px';h.innerHTML='<b>Con đã trả lời Rubik:</b>';box.appendChild(h);
+  const ul=document.createElement('ul');
+  a.forEach(x=>{const li=document.createElement('li');const q=document.createElement('div');q.className='tiny';q.textContent='Rubik: '+x.q;const an=document.createElement('div');an.textContent='Con: '+x.a+(x.ok?(x.h?' (sau '+x.h+' gợi ý)':''):' (chưa đúng ý)');li.append(q,an);ul.appendChild(li)});
+  box.appendChild(ul);
+}
+function syncDb(done){return dbSave(S.id,{t:prof.last.t,d:prof.last.d,name:prof.name||'',stars:S.stars,done:!!done,ans:S.ans.map(x=>({q:x.q,a:x.a,ok:x.ok,h:x.h}))})}
+function homeInfo(){
+  const lb=$('lastBox'),ll=$('lastList');ll.textContent='';
+  if(prof.last?.ans?.length){lb.classList.remove('hide');const d=document.createElement('div');d.className='tiny';d.textContent='Buổi lúc '+prof.last.d+(prof.last.done?'':' (chưa học hết)');ll.appendChild(d);answersInto(ll,prof.last.ans)}else lb.classList.add('hide');
+  $('saved').textContent=prof.sessions?('Đã học '+prof.sessions+' buổi, có '+(prof.stars||0)+' sao'+(prof.name?(' (bạn '+prof.name+')'):'')+'.'):'';
+  $('howto').innerHTML='Cách học: Rubik nói, con <b>nghe</b> (chữ bị che, bấm "Nghe lại" hoặc "Nghe chậm" nếu chưa nghe rõ), rồi <b>nói</b> câu trả lời. Nếu bí, chờ một chút hoặc bấm "Gợi ý": Rubik hỏi lại dễ hơn, rồi gợi ý tiếng Việt, rồi đọc câu mẫu để con nói theo.';
+}
+
+/* ---------- events ---------- */
+let starting=false;
+$('start').addEventListener('click',()=>{if(starting)return;starting=true;if(hasSS){try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}$('start').textContent='Đang nối máy với Rubik...';probeMic(()=>{starting=false;$('start').textContent='Gọi Rubik (khoảng 30 phút)';start()})});
+$('hang').addEventListener('click',()=>{stopListen();window.speechSynthesis?.cancel?.();if(S?.cur)finish()});
+$('home2').addEventListener('click',()=>{show('home');$('home').querySelector('.stage').appendChild(monkey);homeInfo()});
+$('again').addEventListener('click',()=>{if(S?.cur){clearIdle();speak(txt(S.cur.t.say)).then(afterSpeak)}});
+$('slow').addEventListener('click',()=>{if(S?.cur){clearIdle();speak(txt(S.cur.t.say),{rate:.6}).then(afterSpeak)}});
+$('show').addEventListener('click',()=>{if(S?.cur){S.cur.shown=true;$('say').classList.remove('hidden');$('sayNote').textContent='Con đọc thử, rồi trả lời Rubik bằng lời nói nhé.'}});
+$('help').addEventListener('click',nextHint);
+$('mic').addEventListener('click',micClick);
+$('send').addEventListener('click',submit);
+$('txt').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();submit()}});
+let autoT=null,lastWords=0;
+$('txt').addEventListener('focus',()=>clearIdle());
+$('txt').addEventListener('blur',()=>{if(!$('txt').value.trim())armIdle()});
+$('txt').addEventListener('input',()=>{
+  clearTimeout(autoT);if(listening)return;
+  const n=$('txt').value.trim().split(/\s+/).filter(Boolean).length;const jump=n-lastWords>=2;lastWords=n;
+  const kb=!dict&&!nativeOk;
+  if((jump||kb)&&!busy&&n>0)autoT=setTimeout(()=>{if($('txt').value.trim())submit()},kb?3000:2500);
+  if(document.activeElement!==$('txt'))armIdle();
+});
+homeInfo();micUI();
+}
+</script>
+</body>
+</html>
