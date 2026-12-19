@@ -62,6 +62,12 @@ body.call #mic{width:110px;height:110px}
 @keyframes pulse{50%{box-shadow:0 0 0 12px rgba(226,65,47,.25)}}
 .go{background:var(--acc);color:#fff}
 .heard{font-size:15px;color:var(--soft);min-height:22px}
+.lbox{background:light-dark(#fde2dc,#4a1f17);border-radius:14px;padding:8px 12px}
+.lbox b{color:var(--red)}
+.lvl{height:10px;border-radius:6px;background:rgba(0,0,0,.12);overflow:hidden}
+.lvl i{display:block;height:100%;width:0;background:var(--red);transition:width .08s}
+.err{background:#fff;color:#8a1c0c;border:3px solid #e2412f;border-radius:14px;padding:10px 12px;font-weight:700}
+.play{min-height:40px;padding:4px 12px;margin-top:4px;font-size:15px}
 .screen{display:flex;flex-direction:column;gap:12px;flex:1}
 .card{background:var(--panel);border-radius:20px;padding:14px 16px}
 .big{font-size:22px;min-height:64px}
@@ -110,6 +116,9 @@ ul{margin:6px 0 0;padding-left:20px}
     </div>
     <div class="card" id="welcome">Chào con! Rubik là chú khỉ từ một hòn đảo rất xa, mới đến Việt Nam. Rubik chỉ hiểu tiếng Anh, nên con hãy <b>nghe thật kỹ</b> và <b>nói</b> với Rubik nhé.</div>
     <button class="go big" id="start">Gọi Rubik (khoảng 30 phút)</button>
+    <button id="mtestBtn">Thử micro trước</button>
+    <div class="card hide" id="mtest"></div>
+    <div class="lvl"><i></i></div>
     <div class="card tiny" id="howto"></div>
     <div class="tiny" id="saved"></div>
     <details class="card hide" id="lastBox"><summary><b>Xem câu trả lời của buổi gần nhất</b></summary><div id="lastList"></div></details>
@@ -134,6 +143,8 @@ ul{margin:6px 0 0;padding-left:20px}
       <button id="show">Xem chữ</button>
       <button id="help">Gợi ý</button>
     </div>
+    <div class="lbox hide" id="lbox"><b>Micro đang nghe</b> <span class="tiny" id="recTag"></span><div class="lvl"><i></i></div></div>
+    <div class="err hide" id="micErr"></div>
     <div class="heard" id="heard"></div>
     <div class="tiny" id="mode"></div>
     <div class="answer" id="ansRow">
@@ -266,13 +277,26 @@ function speak(text,{rate=.92,lang='en'}={}){
 function monkey2(){return document.querySelector('.screen:not(.hide) #monkey')||monkey}
 
 /* ---------- speech in ---------- */
-/* Call mode: on a normal web page the browser's own speech recognition can listen by itself after Rubik speaks.
-   Inside claude.ai the frame blocks it, so the page falls back to the red button (Chrome) or the keyboard mic (iPhone). */
-let dict=null,rec=null,listening=false,callMode=false,aborting=false,heardTxt='';
+/* Call mode: on a normal web page the browser's own speech recognition listens by itself after Rubik speaks.
+   Inside claude.ai the frame blocks it, so the page falls back to the red button (Chrome) or the keyboard mic (iPhone).
+   On a normal web page the child's voice is also recorded (MediaRecorder) and kept in this browser (IndexedDB). */
+let dict=null,rec=null,listening=false,callMode=false,aborting=false,heardTxt='',lastErr='',peak=0,silentLoud=0,silentAll=0;
+const APPHINT='Nếu con đã nói mà Rubik không nghe được chữ nào: (1) nếu trang đang mở trong một ứng dụng (có nút X ở góc trên), bấm biểu tượng la bàn hoặc "Mở bằng Safari" để mở trong Safari; (2) vào Cài đặt > Cài đặt chung > Bàn phím, bật "Đọc chính tả"; (3) cho phép trang dùng micro.';
 const NativeSR=window.SpeechRecognition||window.webkitSpeechRecognition;
 try{window.claude?.use?.('dictation').then(d=>{if(d){dict=d;setupDict();micUI()}}).catch(()=>{});window.claude?.use?.('tts').then(t=>{if(t)tts=t}).catch(()=>{})}catch(e){}
 let inFrame=true;try{inFrame=window.top!==window.self}catch(e){inFrame=true}
 let nativeOk=!!NativeSR&&!inFrame;
+const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function errMsg(code){
+  const m={
+    'not-allowed':isIOS?'Trang chưa được phép dùng micro. Trên Safari: bấm "aA" ở thanh địa chỉ, chọn Cài đặt trang web, đặt Micro là Cho phép, rồi tải lại trang.':'Trang chưa được phép dùng micro. Bấm biểu tượng ổ khoá cạnh địa chỉ trang, đặt Micro là Cho phép, rồi tải lại trang.',
+    'service-not-allowed':isIOS?'iPhone đang tắt nhận giọng nói. Vào Cài đặt > Cài đặt chung > Bàn phím, bật "Đọc chính tả" (Dictation), rồi tải lại trang.':'Trình duyệt này không cho nhận giọng nói. Anh thử mở bằng Google Chrome.',
+    'audio-capture':'Không tìm thấy micro. Kiểm tra micro hoặc tai nghe đã cắm, và không có ứng dụng khác đang dùng micro.',
+    'network':'Nhận giọng nói cần mạng internet. Kiểm tra kết nối rồi thử lại.',
+    'language-not-supported':'Máy chưa có tiếng Anh cho nhận giọng nói. Anh thử mở bằng Google Chrome.'
+  };
+  return (m[code]||'Micro gặp lỗi.')+' (mã lỗi: '+code+')';
+}
 function setupDict(){
   dict.onPartial(({text})=>{$('heard').textContent='Rubik nghe: '+(base+' '+text).trim()});
   dict.onFinal(({text})=>{base=(base+' '+text).trim();$('txt').value=base;$('heard').textContent='Rubik nghe: '+base});
@@ -282,33 +306,91 @@ let base='';
 function setListening(on){
   listening=on;$('mic').classList.toggle('on',on);$('mic').setAttribute('aria-label',on?'Bấm khi nói xong':'Bấm để nói');
   if(on){$('heard').textContent=callMode?'Rubik đang nghe con nói...':'Rubik đang nghe... nói xong bấm nút đỏ lần nữa.'}
+  $('lbox').classList.toggle('hide',!on);
   monkey2().classList.toggle('listen',on);
 }
+
+/* ---- voice recording ---- */
+let recOn=!inFrame&&!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
+let stream=null,mr=null,chunks=[],mrDone=null,actx=null,meterRAF=0;
+const IDB={p:null,
+  open(){return this.p||(this.p=new Promise(res=>{try{const r=indexedDB.open('rubik-clips',1);r.onupgradeneeded=()=>r.result.createObjectStore('clips');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}}))},
+  put(k,b){return this.open().then(d=>d?new Promise(res=>{try{const t=d.transaction('clips','readwrite');t.objectStore('clips').put(b,k);t.oncomplete=()=>res(true);t.onerror=()=>res(false)}catch(e){res(false)}}):false)},
+  get(k){return this.open().then(d=>d?new Promise(res=>{try{const q=d.transaction('clips').objectStore('clips').get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)}catch(e){res(null)}}):null)}
+};
+function unlockAudio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume()}catch(e){}}
+function meter(st){
+  cancelAnimationFrame(meterRAF);
+  try{
+    if(!actx)return;const src=actx.createMediaStreamSource(st),an=actx.createAnalyser();an.fftSize=512;src.connect(an);
+    const buf=new Uint8Array(an.fftSize);
+    const tick=()=>{an.getByteTimeDomainData(buf);let m=0;for(const v of buf)m=Math.max(m,Math.abs(v-128));const w=Math.min(100,m*1.6);if(w>peak)peak=w;document.querySelectorAll('.lvl i').forEach(e=>e.style.width=w+'%');if(stream===st)meterRAF=requestAnimationFrame(tick)};
+    tick();
+  }catch(e){}
+}
+async function startRec(){
+  if(!recOn||mr)return;
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+    if(!listening&&!rec){stopStream();return}
+    meter(stream);
+    const type=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>window.MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
+    const m=mr=new MediaRecorder(stream,type?{mimeType:type}:undefined);chunks=[];
+    mrDone=new Promise(res=>{m.onstop=()=>res(chunks.length?new Blob(chunks,{type:m.mimeType||type||'audio/mp4'}):null)});
+    m.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+    m.start(500);
+    $('recTag').textContent='Đang ghi âm';
+  }catch(e){
+    stopStream();mr=null;
+    if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError')){recOn=false;$('recTag').textContent='Không ghi âm được (chưa cho phép micro)'}
+  }
+}
+function stopStream(){cancelAnimationFrame(meterRAF);if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}document.querySelectorAll('.lvl i').forEach(e=>e.style.width='0')}
+/* stop recording; resolves the recorded Blob (or null) */
+function stopRec(keep){
+  const m=mr,p=mrDone;mr=null;mrDone=null;$('recTag').textContent='';
+  if(!m){stopStream();return Promise.resolve(null)}
+  try{m.stop()}catch(e){}
+  return (p||Promise.resolve(null)).then(b=>{stopStream();return keep?b:null});
+}
+
 function startListen(manual){
   if(!nativeOk||listening||rec||busy||!S?.cur)return;
   if(!manual&&!callMode)return;
-  heardTxt='';$('txt').value='';aborting=false;
+  heardTxt='';$('txt').value='';aborting=false;peak=0;
   try{
     const r=rec=new NativeSR();r.lang='en-US';r.interimResults=true;r.continuous=false;
-    r.onstart=()=>setListening(true);
-    r.onresult=ev=>{let s='';for(const x of ev.results)s+=x[0].transcript;heardTxt=s;$('txt').value=s;$('heard').textContent='Rubik nghe: '+s;clearIdle()};
-    r.onerror=ev=>{if(/not-allowed|service-not-allowed|audio-capture/.test(ev.error)){nativeOk=false;callMode=false;micUI();$('heard').textContent='Micro trong trang chưa bật được. Con chạm vào ô trả lời rồi bấm micro trên bàn phím nhé.'}};
+    r.onstart=()=>{setListening(true);startRec()};
+    r.onresult=ev=>{let s='';for(const x of ev.results)s+=x[0].transcript;heardTxt=s;$('txt').value=s;$('heard').textContent='Rubik nghe: '+s;clearIdle();silentLoud=silentAll=0;showErr('')};
+    r.onerror=ev=>{
+      lastErr=ev.error;
+      if(ev.error==='no-speech'||ev.error==='aborted')return;
+      if(ev.error==='audio-capture'&&mr){ /* this device can't record and recognise at once: keep recognition, drop recording */
+        recOn=false;stopRec(false);$('recTag').textContent='Máy này không vừa ghi âm vừa nhận giọng được, em tắt ghi âm.';return}
+      if(/not-allowed|service-not-allowed|audio-capture|language-not-supported/.test(ev.error)){nativeOk=false;callMode=false;stopRec(false);micUI();showErr(errMsg(ev.error))}
+      else if(ev.error==='network'){showErr(errMsg('network'))}
+    };
     r.onend=()=>{
       if(rec===r)rec=null;setListening(false);
       if(aborting){aborting=false;return}
       if(heardTxt.trim()){submit();return}
-      if(callMode&&S?.cur&&!busy&&!speaking){setTimeout(()=>startListen(),250);if(!idle)armIdle()}
+      /* the mic heard sound but recognition gave no words: maybe recording blocks recognition on this phone, or the page is in an in-app viewer */
+      silentAll++;if(peak>25)silentLoud++;
+      if(silentLoud>=2&&recOn){recOn=false;stopRec(false);micUI();$('recTag').textContent='';showErr('Rubik chưa nghe rõ, em tắt ghi âm để Rubik nghe tốt hơn. Con nói lại nhé.')}
+      else if(silentLoud>=4||silentAll>=6){showErr(APPHINT);$('kbSteps').classList.remove('hide')}
+      if(callMode&&S?.cur&&!busy&&!speaking){setTimeout(()=>startListen(),lastErr==='network'?2000:250);if(!idle)armIdle()}
     };
     r.start();
-  }catch(e){rec=null;if(callMode){callMode=false;micUI()}}
+  }catch(e){rec=null;if(callMode){callMode=false;micUI();showErr('Micro không tự bật được. Con bấm nút đỏ rồi nói nhé.')}}
 }
-function stopListen(){if(rec){aborting=true;try{rec.abort()}catch(e){}rec=null;setListening(false)}}
+function showErr(t){const e=$('micErr');e.textContent=t;e.classList.toggle('hide',!t)}
+function stopListen(){stopRec(false);if(rec){aborting=true;try{rec.abort()}catch(e){}rec=null;setListening(false)}}
 function afterSpeak(){armIdle();startListen();if(!dict&&!nativeOk&&S?.cur&&!$('txt').value.trim())$('heard').textContent='Đến lượt con: chạm ô trắng, bấm micro trên bàn phím rồi nói tiếng Anh.'}
 function micClick(){
   if(listening){if(dict)dict.stop().catch(()=>{});else if(rec)try{rec.stop()}catch(e){};return}
-  base='';$('txt').value='';
+  base='';$('txt').value='';unlockAudio();
   if(dict&&!nativeOk){dict.start().catch(e=>{setListening(false);if(e&&(e.code==='not_granted'||e==='not_granted'||String(e).includes('not_granted'))){dict=null;micUI()}});window.speechSynthesis?.cancel?.();return}
-  if(nativeOk){window.speechSynthesis?.cancel?.();startListen(true);return}
+  if(nativeOk){window.speechSynthesis?.cancel?.();showErr('');startListen(true);return}
   $('txt').focus();
   $('heard').textContent='Bấm biểu tượng micro trên bàn phím rồi nói tiếng Anh. Nói xong Rubik sẽ tự nghe.';
 }
@@ -318,7 +400,7 @@ function micUI(){
   $('mic').title=canMic?'Bấm để nói':'Bấm để mở bàn phím và nói bằng micro của bàn phím';
   document.body.classList.toggle('call',callMode);
   $('kbSteps').classList.toggle('hide',canMic);
-  $('mode').textContent='Chế độ: '+(callMode?'gọi điện (tự nghe)':dict&&!nativeOk||nativeOk?'bấm nút đỏ để nói':'micro trên bàn phím');
+  $('mode').textContent='Chế độ: '+(callMode?'gọi điện (tự nghe)':dict&&!nativeOk||nativeOk?'bấm nút đỏ để nói':'micro trên bàn phím')+(recOn&&nativeOk?', có ghi âm giọng con':'');
 }
 /* ask for the mic once, from the start tap, to know whether hands-free call mode works here */
 function probeMic(done){
@@ -327,10 +409,26 @@ function probeMic(done){
   try{
     const r=new NativeSR();r.lang='en-US';let ok=false;
     r.onstart=()=>{ok=true;try{r.abort()}catch(e){}};
-    r.onerror=ev=>{if(/not-allowed|service-not-allowed|audio-capture/.test(ev.error))nativeOk=false};
+    r.onerror=ev=>{lastErr=ev.error;if(/not-allowed|service-not-allowed|audio-capture|language-not-supported/.test(ev.error)){nativeOk=false;probeErr=errMsg(ev.error)}};
     r.onend=()=>end(ok);
     r.start();setTimeout(()=>end(ok),20000);
   }catch(e){nativeOk=false;end(false)}
+}
+let probeErr='';
+/* "Thử micro" on the start screen: tells the parent exactly what works on this device */
+function micTest(){
+  const out=$('mtest');out.textContent='Con nói "Hello Rubik"...';out.classList.remove('hide');unlockAudio();
+  if(inFrame){out.textContent='Trang đang mở trong Claude nên micro bị chặn. Mở trang web riêng của Rubik để dùng micro.';return}
+  if(!NativeSR){out.textContent='Trình duyệt này không có nhận giọng nói. Trên iPhone dùng Safari, trên máy tính dùng Google Chrome.';return}
+  let got='',st=null;
+  if(navigator.mediaDevices?.getUserMedia){navigator.mediaDevices.getUserMedia({audio:true}).then(s=>{st=s;stream=s;meter(s)}).catch(e=>{out.textContent='Không mở được micro: '+(e&&e.name||'lỗi')+'. '+errMsg('not-allowed')})}
+  try{
+    const r=new NativeSR();r.lang='en-US';r.interimResults=true;
+    r.onresult=ev=>{got='';for(const x of ev.results)got+=x[0].transcript;out.textContent='Rubik nghe được: "'+got+'"'};
+    r.onerror=ev=>{if(ev.error!=='no-speech'&&ev.error!=='aborted')out.textContent=errMsg(ev.error)};
+    r.onend=()=>{if(st){st.getTracks().forEach(t=>t.stop());if(stream===st)stream=null}if(!got&&!/mã lỗi|Không mở/.test(out.textContent))out.textContent='Micro bật được nhưng Rubik chưa nghe được chữ nào. Thử nói to và gần máy hơn. '+APPHINT;else if(got)out.textContent='Micro chạy tốt. Rubik nghe được: "'+got+'"'};
+    r.start();
+  }catch(e){out.textContent='Không bật được nhận giọng nói ('+(e&&e.name||'lỗi')+').'}
 }
 
 /* ---------- lesson engine ---------- */
@@ -407,7 +505,7 @@ let busy=false;
 function submit(){
   const ans=$('txt').value.trim();if(!ans||!S||!S.cur||busy)return;
   clearIdle();clearTimeout(autoT);const c=S.cur,t=c.t;
-  const logIt=ok=>{S.ans.push({q:txt(t.say),a:ans,ok,h:c.step});prof.last.ans=S.ans;save();syncDb().then(r=>{if(r){const e=$('heard');if(!/Đã lưu/.test(e.textContent))e.textContent+='  (đã lưu)'}})};
+  const logIt=ok=>{const x={q:txt(t.say),a:ans,ok,h:c.step};const key=S.id+'-'+S.ans.length;stopRec(true).then(b=>b&&IDB.put(key,b).then(okk=>{if(okk){x.clip=key;save()}}));S.ans.push(x);prof.last.ans=S.ans;save();syncDb().then(r=>{if(r){const e=$('heard');if(!/Đã lưu/.test(e.textContent))e.textContent+='  (đã lưu)'}})};
   if(document.activeElement===$('txt'))$('txt').blur();
   let r=t.repeat?{ok:overlap(t.sample,ans)>=.6}:check(t,ans);
   if(!r.ok&&c.step>=3&&overlap(t.sample,ans)>=.5)r={ok:true,hit:(t.keys&&t.keys[0].find(k=>norm(ans).includes(' '+k+' ')))||''};
@@ -446,7 +544,7 @@ function answersInto(box,a=S?.ans||[]){
   if(!a.length)return;
   const h=document.createElement('div');h.style.marginTop='10px';h.innerHTML='<b>Con đã trả lời Rubik:</b>';box.appendChild(h);
   const ul=document.createElement('ul');
-  a.forEach(x=>{const li=document.createElement('li');const q=document.createElement('div');q.className='tiny';q.textContent='Rubik: '+x.q;const an=document.createElement('div');an.textContent='Con: '+x.a+(x.ok?(x.h?' (sau '+x.h+' gợi ý)':''):' (chưa đúng ý)');li.append(q,an);ul.appendChild(li)});
+  a.forEach(x=>{const li=document.createElement('li');const q=document.createElement('div');q.className='tiny';q.textContent='Rubik: '+x.q;const an=document.createElement('div');an.textContent='Con: '+x.a+(x.ok?(x.h?' (sau '+x.h+' gợi ý)':''):' (chưa đúng ý)');li.append(q,an);if(x.clip){const bt=document.createElement('button');bt.className='play';bt.textContent='Nghe giọng con';bt.disabled=true;li.appendChild(bt);IDB.get(x.clip).then(b=>{if(!b){bt.textContent='Không còn bản ghi';return}const u=URL.createObjectURL(b);bt.disabled=false;bt.addEventListener('click',()=>{const au=new Audio(u);au.play().catch(()=>{bt.textContent='Không phát được'})})})}ul.appendChild(li)});
   box.appendChild(ul);
 }
 function syncDb(done){return dbSave(S.id,{t:prof.last.t,d:prof.last.d,name:prof.name||'',stars:S.stars,done:!!done,ans:S.ans.map(x=>({q:x.q,a:x.a,ok:x.ok,h:x.h}))})}
@@ -459,7 +557,7 @@ function homeInfo(){
 
 /* ---------- events ---------- */
 let starting=false;
-$('start').addEventListener('click',()=>{if(starting)return;starting=true;if(hasSS){try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}$('start').textContent='Đang nối máy với Rubik...';probeMic(()=>{starting=false;$('start').textContent='Gọi Rubik (khoảng 30 phút)';start()})});
+$('start').addEventListener('click',()=>{if(starting)return;starting=true;if(hasSS){try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}$('start').textContent='Đang nối máy với Rubik...';unlockAudio();probeMic(()=>{starting=false;$('start').textContent='Gọi Rubik (khoảng 30 phút)';start();if(probeErr)showErr(probeErr)})});
 $('hang').addEventListener('click',()=>{stopListen();window.speechSynthesis?.cancel?.();if(S?.cur)finish()});
 $('home2').addEventListener('click',()=>{show('home');$('home').querySelector('.stage').appendChild(monkey);homeInfo()});
 $('again').addEventListener('click',()=>{if(S?.cur){clearIdle();speak(txt(S.cur.t.say)).then(afterSpeak)}});
@@ -467,6 +565,7 @@ $('slow').addEventListener('click',()=>{if(S?.cur){clearIdle();speak(txt(S.cur.t
 $('show').addEventListener('click',()=>{if(S?.cur){S.cur.shown=true;$('say').classList.remove('hidden');$('sayNote').textContent='Con đọc thử, rồi trả lời Rubik bằng lời nói nhé.'}});
 $('help').addEventListener('click',nextHint);
 $('mic').addEventListener('click',micClick);
+$('mtestBtn').addEventListener('click',micTest);
 $('send').addEventListener('click',submit);
 $('txt').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();submit()}});
 let autoT=null,lastWords=0;
